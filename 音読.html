@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>えいご 音読マスター</title>
+    <!-- デザインを整えるためのツール -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- アプリを動かすためのツール -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body class="bg-sky-50">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- アイコン部品 ---
+        const IconAward = () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>;
+        const IconVolume = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>;
+        const IconMic = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>;
+        const IconEye = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>;
+        const IconCheck = () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>;
+        const IconX = () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/></svg>;
+
+        // --- 学習データ ---
+        const lessonData = [
+          { id: 1, role: "A", meaning: "あいさつをする", hint: "Hello, how are you?", english: "Hello, how are you?" },
+          { id: 2, role: "B", meaning: "答える", hint: "I'm ------.", english: "I'm fine, thank you." },
+          { id: 3, role: "A", meaning: "相手に名前を伝える", hint: "I'm (      ).", english: "I'm Lily." },
+          { id: 4, role: "B", meaning: "相手の名前のつづりがわからなかったときにたずねる", hint: "How do you (      )?", english: "How do you spell your name?" },
+          { id: 5, role: "A", meaning: "相手に自分の名前のつづりを教える", hint: "L I L Y", english: "L I L Y" },
+          { id: 6, role: "B", meaning: "どこに住んでいるのかをたずねる", hint: "(      ) do you (      )?", english: "Where do you live?" },
+          { id: 7, role: "A", meaning: "どこに住んでいるのかをこたえる", hint: "I live in (      ).", english: "I live in Koda." },
+          { id: 8, role: "A", meaning: "好きなものを伝える", hint: "I like (なんでもすきなもの).", english: "I like English." },
+          { id: 9, role: "B", meaning: "相手に上の自分の好きなものが好きかをたずねる", hint: "Do you like (      )?", english: "Do you like English?" },
+          { id: 10, role: "A", meaning: "はい、好きです。/ いいえ、すきではありません。", hint: "Yes, I do. / No, I don't.", english: "Yes, I do." },
+          { id: 11, role: "A", meaning: "相手に好きなものをたずねる", hint: "What (      ) do you like?", english: "What color do you like?" },
+          { id: 12, role: "B", meaning: "好きなものをこたえる", hint: "I like (      ).", english: "I like blue." },
+          { id: 13, role: "A", meaning: "自分の町に何があるかをこたえる", hint: "We have (      ).", english: "We have an aquarium." },
+          { id: 14, role: "A", meaning: "どの国に行きたいのかを聞いてみる", hint: "Where do you want to go?", english: "Where do you want to go?" },
+          { id: 15, role: "B", meaning: "行きたい国をこたえる", hint: "I want to go to (      ).", english: "I want to go to Canada." },
+          { id: 16, role: "A", meaning: "その国がどの大陸にあるのかを伝える", hint: "(      ) is in (      ).", english: "Canada is in America." },
+          { id: 17, role: "B", meaning: "その国に行きたい理由をたずねる", hint: "Why do you want to go?", english: "Why do you want to go?" },
+          { id: 18, role: "A", meaning: "その国に行きたい理由を伝える", hint: "I want to (go to / eat / see) ------.", english: "I want to see the Niagara falls." },
+          { id: 19, role: "A", meaning: "相手に宝物を聞く", hint: "What is your treasure?", english: "What is your treasure?" },
+          { id: 20, role: "B", meaning: "自分の宝物をこたえる", hint: "My treasure is (      ).", english: "My treasure is my family." },
+          { id: 21, role: "B", meaning: "起きる時間を伝える", hint: "I get up at (      ).", english: "I always get up at 5:30." },
+          { id: 22, role: "B", meaning: "夜ご飯を食べる時間を伝える", hint: "I have dinner at (      ).", english: "I usually have dinner at 7." },
+          { id: 23, role: "B", meaning: "寝る時間を伝える", hint: "I go to bed at (      ).", english: "I sometimes go to bed at 12." },
+          { id: 24, role: "A", meaning: "週末に相手はどのように過ごしたかをたずねる", hint: "How was your weekend?", english: "How was your weekend?" },
+          { id: 25, role: "B", meaning: "週末の感想を伝える", hint: "It was (      ).", english: "It was nice." },
+          { id: 26, role: "B", meaning: "週末にしたことを伝える", hint: "I (went to / ate / played / saw / enjoyed) ------.", english: "I enjoyed making cakes." },
+          { id: 27, role: "A", meaning: "好きな動物をたずねる", hint: "What (animal) do you like?", english: "What animal do you like?" },
+          { id: 28, role: "B", meaning: "好きな動物を伝える", hint: "I like (      ).", english: "I like panda." },
+          { id: 29, role: "A", meaning: "相手に一番の思い出は何かをたずねる", hint: "What is your best memory?", english: "What is your best memory?" },
+          { id: 30, role: "B", meaning: "自分の小学校での一番の思い出をつたえる", hint: "My best memory is (      ).", english: "My best memory is our sports day." },
+          { id: 31, role: "A", meaning: "その行事がどうだったか尋ねる", hint: "How was your sports day?", english: "How was your sports day?" },
+          { id: 32, role: "B", meaning: "感想を伝える", hint: "It was (      ).", english: "It was nice." },
+          { id: 33, role: "A", meaning: "その行事で何をしたかを聞く", hint: "What did you do?", english: "What did you do?" },
+          { id: 34, role: "B", meaning: "何をしたかを答える (1)", hint: "We (went to / enjoyed / watched) ------.", english: "We went to Fuzoku Elementary school." },
+          { id: 35, role: "B", meaning: "何をしたかを答える (2)", hint: "We enjoyed (      ).", english: "We enjoyed dancing together." },
+          { id: 36, role: "B", meaning: "何をしたかを答える (3)", hint: "We watched (      ).", english: "We watched 1st and 2nd grade dance." },
+          { id: 37, role: "A", meaning: "入りたい部活をたずねる", hint: "What club do you want to join?", english: "What club do you want to join?" },
+          { id: 38, role: "B", meaning: "入りたい部活を伝える", hint: "I want to join (      ).", english: "I want to join the brass band." },
+          { id: 39, role: "A", meaning: "入部したい理由を聞く", hint: "Why do you want to join?", english: "Why do you want to join?" },
+          { id: 40, role: "B", meaning: "入部したい理由をこたえる", hint: "I like (      ).", english: "I like playing music." }
+        ];
+
+        const App = () => {
+          const [currentLevel, setCurrentLevel] = useState(1);
+
+          return (
+            <div className="min-h-screen pb-12 font-sans text-gray-800">
+              {/* ヘッダー */}
+              <header className="bg-white shadow-sm pt-6 pb-4 px-4 sticky top-0 z-10">
+                <div className="max-w-3xl mx-auto">
+                  <h1 className="text-2xl md:text-3xl font-bold text-sky-600 flex items-center justify-center gap-2 mb-4">
+                    <span className="text-yellow-500"><IconAward /></span>
+                    えいご 音読マスター
+                  </h1>
+                  
+                  {/* レベル選択タブ */}
+                  <div className="flex flex-wrap justify-center gap-2">
+                    <button 
+                      onClick={() => setCurrentLevel(1)}
+                      className={`px-4 py-2 rounded-full font-bold text-sm transition-all ${currentLevel === 1 ? 'bg-sky-500 text-white shadow-md' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
+                    >
+                      レベル 1 (モデル文)
+                    </button>
+                    <button 
+                      onClick={() => setCurrentLevel(2)}
+                      className={`px-4 py-2 rounded-full font-bold text-sm transition-all ${currentLevel === 2 ? 'bg-orange-500 text-white shadow-md' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
+                    >
+                      レベル 2 (ヒント)
+                    </button>
+                    <button 
+                      onClick={() => setCurrentLevel(3)}
+                      className={`px-4 py-2 rounded-full font-bold text-sm transition-all ${currentLevel === 3 ? 'bg-red-500 text-white shadow-md' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
+                    >
+                      レベル 3 (見ない)
+                    </button>
+                  </div>
+                </div>
+              </header>
+
+              {/* メインコンテンツ */}
+              <main className="max-w-3xl mx-auto px-4 mt-8 space-y-6">
+                {lessonData.map((item) => (
+                  <FlashCard key={item.id} item={item} level={currentLevel} />
+                ))}
+              </main>
+            </div>
+          );
+        };
+
+        // 各フレーズのカードコンポーネント
+        const FlashCard = ({ item, level }) => {
+          const [showAnswer, setShowAnswer] = useState(false);
+          const [isRecording, setIsRecording] = useState(false);
+          const [speechResult, setSpeechResult] = useState(null); // 'success', 'fail', null
+          const [recognizedText, setRecognizedText] = useState("");
+          const [supportSpeech, setSupportSpeech] = useState(true);
+
+          useEffect(() => {
+            setShowAnswer(level === 1);
+            setSpeechResult(null);
+            setRecognizedText("");
+            setIsRecording(false);
+            
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+              setSupportSpeech(false);
+            }
+          }, [level]);
+
+          const playAudio = (speed) => {
+            if (!window.speechSynthesis) {
+              alert("お使いのブラウザは音声読み上げに対応していません。");
+              return;
+            }
+            const synth = window.speechSynthesis;
+            synth.cancel(); 
+            
+            const utterance = new SpeechSynthesisUtterance(item.english);
+            utterance.lang = 'en-US';
+            // speedが'slow'なら0.6倍速、それ以外(ふつう)なら0.95倍速に設定
+            utterance.rate = speed === 'slow' ? 0.6 : 0.95; 
+            synth.speak(utterance);
+          };
+
+          // --- 単語だけを発音する機能を追加 ---
+          const playWordAudio = (word) => {
+            if (!window.speechSynthesis) return;
+            const synth = window.speechSynthesis;
+            synth.cancel(); 
+            
+            // カンマやピリオドなどの記号を取り除いて、発音をクリアにする
+            const cleanWord = word.replace(/[^a-zA-Z0-9']/g, '');
+            if (!cleanWord) return;
+
+            const utterance = new SpeechSynthesisUtterance(cleanWord);
+            utterance.lang = 'en-US';
+            utterance.rate = 0.8; // 単語単体なので聞き取りやすいように少しゆっくりめ
+            synth.speak(utterance);
+          };
+
+          const startRecording = () => {
+            if (!supportSpeech) {
+              alert("お使いのブラウザはマイクでの発音チェックに対応していません。Google Chrome等を使用してください。");
+              return;
+            }
+
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            const recognition = new SpeechRecognition();
+            recognition.lang = 'en-US';
+            recognition.interimResults = false;
+            recognition.maxAlternatives = 1;
+
+            setIsRecording(true);
+            setSpeechResult(null);
+            setRecognizedText("");
+
+            recognition.onresult = (event) => {
+              const transcript = event.results[0][0].transcript;
+              setRecognizedText(transcript);
+              
+              const targetWords = item.english.toLowerCase().replace(/[^a-z0-9 ]/g, '').split(' ');
+              const spokenWords = transcript.toLowerCase().replace(/[^a-z0-9 ]/g, '').split(' ');
+              
+              let matchCount = 0;
+              targetWords.forEach(word => {
+                if (spokenWords.includes(word)) matchCount++;
+              });
+              
+              const matchRate = matchCount / targetWords.length;
+              
+              if (matchRate >= 0.6) {
+                setSpeechResult('success');
+              } else {
+                setSpeechResult('fail');
+              }
+            };
+
+            recognition.onerror = (event) => {
+              console.error(event.error);
+              setIsRecording(false);
+              if (event.error === 'not-allowed') {
+                alert("マイクの使用が許可されていません。ブラウザのアドレスバー左側からマイクを許可してください。");
+              } else {
+                alert("音声の認識に失敗しました。もう一度お試しください。");
+              }
+            };
+
+            recognition.onend = () => {
+              setIsRecording(false);
+            };
+
+            try {
+              recognition.start();
+            } catch (e) {
+              console.error(e);
+              setIsRecording(false);
+            }
+          };
+
+          const cardBgColor = item.role === 'A' ? 'bg-white border-l-4 border-blue-400' : 'bg-white border-l-4 border-green-400';
+          const roleColor = item.role === 'A' ? 'bg-blue-100 text-blue-700' : 'bg-green-100 text-green-700';
+
+          return (
+            <div className={`rounded-xl shadow-md p-5 transition-all duration-300 ${cardBgColor}`}>
+              <div className="flex items-center gap-3 mb-4">
+                <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-lg ${roleColor} shrink-0`}>
+                  {item.role}
+                </div>
+                <div className="text-gray-700 font-medium text-sm md:text-base leading-snug">
+                  {item.meaning}
+                </div>
+              </div>
+
+              <div className="min-h-[80px] flex flex-col justify-center items-center bg-gray-50 rounded-lg p-4 mb-4 relative border border-gray-100">
+                {level === 2 && !showAnswer && (
+                  <div className="text-xl md:text-2xl font-bold text-gray-500 mb-2 tracking-wide text-center">
+                    {item.hint}
+                  </div>
+                )}
+                {level === 3 && !showAnswer && (
+                  <div className="text-xl md:text-2xl font-bold text-gray-400 mb-2 text-center">
+                    （英語で何と言うかな？）
+                  </div>
+                )}
+                {showAnswer && (
+                  <div className="text-2xl md:text-3xl font-bold text-gray-800 tracking-wide text-center leading-relaxed cursor-default">
+                    {item.english.split(' ').map((word, index) => (
+                      <React.Fragment key={index}>
+                        <span 
+                          onClick={() => playWordAudio(word)}
+                          className="cursor-pointer hover:text-sky-500 active:text-sky-600 hover:bg-sky-50 active:bg-sky-100 rounded px-1 transition-colors inline-block"
+                          title="タップして単語の発音を聞く"
+                        >
+                          {word}
+                        </span>
+                        {/* 単語と単語の間にスペースを入れる */}
+                        {index < item.english.split(' ').length - 1 ? ' ' : ''}
+                      </React.Fragment>
+                    ))}
+                  </div>
+                )}
+                {!showAnswer && (
+                  <button 
+                    onClick={() => setShowAnswer(true)}
+                    className="mt-2 flex items-center gap-1 text-sky-600 font-bold hover:text-sky-800 transition-colors bg-sky-50 px-3 py-1.5 rounded-full"
+                  >
+                    <IconEye /> 答えを見る
+                  </button>
+                )}
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-3 items-center justify-between border-t border-gray-100 pt-4">
+                <div className="flex flex-wrap gap-2 w-full sm:w-auto">
+                  <div className="flex gap-2 w-full sm:w-auto">
+                    <button 
+                      onClick={() => playAudio('native')}
+                      className="flex-1 sm:flex-none flex items-center justify-center gap-1 bg-sky-100 hover:bg-sky-200 text-sky-700 px-3 py-2 rounded-lg font-bold transition-colors shadow-sm text-sm"
+                    >
+                      <IconVolume /> ふつう
+                    </button>
+                    <button 
+                      onClick={() => playAudio('slow')}
+                      className="flex-1 sm:flex-none flex items-center justify-center gap-1 bg-emerald-100 hover:bg-emerald-200 text-emerald-700 px-3 py-2 rounded-lg font-bold transition-colors shadow-sm text-sm"
+                    >
+                      🐢 ゆっくり
+                    </button>
+                  </div>
+                  <button 
+                    onClick={isRecording ? null : startRecording}
+                    disabled={!supportSpeech}
+                    className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2 rounded-lg font-bold transition-all shadow-sm ${
+                      !supportSpeech ? 'bg-gray-200 text-gray-400 cursor-not-allowed' :
+                      isRecording ? 'bg-red-100 text-red-600 animate-pulse border border-red-300' : 'bg-orange-100 hover:bg-orange-200 text-orange-700'
+                    }`}
+                  >
+                    <IconMic /> {isRecording ? '録音中...' : '言ってみる'}
+                  </button>
+                </div>
+                {speechResult && (
+                  <div className={`flex items-center gap-2 text-sm font-bold px-3 py-1.5 rounded-full mt-2 sm:mt-0 ${
+                    speechResult === 'success' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
+                  }`}>
+                    {speechResult === 'success' ? <><IconCheck /> Good! ばっちり！</> : <><IconX /> おしい！もう一回！</>}
+                  </div>
+                )}
+              </div>
+              
+              {recognizedText && speechResult === 'fail' && (
+                <div className="mt-3 text-xs text-gray-500 bg-gray-50 p-2 rounded text-center">
+                  あなたが言った言葉: <span className="font-semibold">"{recognizedText}"</span>
+                </div>
+              )}
+            </div>
+          );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
